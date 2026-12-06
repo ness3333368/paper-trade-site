@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>開低當沖紙上交易</title>
+<style>
+/* VOICE work｜IDEA 券商對帳單：每組一張帳單｜PICTURE 資產 vs 0050 折線｜COLOUR 白底、墨黑、紅漲綠跌、0050 灰
+   TYPE 系統黑體｜LAYOUT 標題＋每組一段：數字卡→圖＋來源長條→明細 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#f6f7f9,#1b1e23);--line:light-dark(#e3e6ea,#2c3138);
+--ink:light-dark(#16181c,#e9ecef);--mute:light-dark(#69707a,#9aa3ad);--up:light-dark(#d1242f,#ff6b6b);--down:light-dark(#0f8a4b,#3ecf7a);
+--strat:light-dark(#1f4fd1,#7aa2ff);--bench:light-dark(#9aa1aa,#6c757f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px,env(safe-area-inset-left,0px)) 48px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;letter-spacing:-.01em;margin:0}
+.sub{color:var(--mute);margin:6px 0 0;font-size:14px}
+section.g{margin-top:36px;padding-top:24px;border-top:2px solid var(--ink)}
+h2{font-size:22px;margin:0}
+.note{color:var(--mute);font-size:14px;margin:4px 0 0}
+.lede{margin:12px 0 0;font-size:16px}
+.lede b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.k{font-size:13px;color:var(--mute)}
+.v{font-size:clamp(22px,4vw,28px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0}
+.s{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:10px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:15px;margin:0 0 8px}
+.fig{position:relative;height:280px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:12px;fill:var(--mute)}
+.tip{position:absolute;top:6px;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.12);font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:16px}
+.bt{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
+.bt b{font-variant-numeric:tabular-nums}
+.track{position:relative;height:16px}
+.fill{position:absolute;top:0;bottom:0;border-radius:2px}
+.zero{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+.up{color:var(--up)}.down{color:var(--down)}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:22px;margin-top:16px;color:var(--mute)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>開低當沖紙上交易</h1>
+  <p class="sub" id="upd"></p>
+  <div id="groups"></div>
+  <footer>
+    <p>規則：開盤相對參考價跌 5～9%、前 20 日均量 ≥ 1,000 張、非處置股，成交值大的前 10 檔，每檔＝總資產 ÷ 10；收盤賣，當沖成本 0.435%。收盤跌 ≥ 9.5% 當作卡跌停賣不掉，隔天開盤用一般成本（0.585%）賣。本金 20 萬，對照組是同期買 0050 放著。紅色＝賺、綠色＝賠。</p>
+    <p>全部是模擬，沒有真的下單，不是買賣建議。</p>
+  </footer>
+</div>
+<script id="data" type="application/json">{"updated": "2026-12-06 13:44", "capital": 200000, "groups": [{"title": "09:01 組（實際紙上紀錄）", "note": "每天 09:01 看到開盤跳空才選股，用當下成交價買、收盤賣。", "trades": [], "daily": []}, {"title": "8:59 試撮組（實際紙上紀錄）", "note": "08:59 用盤前試撮價選股，委託參加開盤撮合，用開盤價成交、收盤賣。", "trades": [], "daily": []}, {"title": "逐日回放：最近 20 個交易日（2026-11-09～2026-12-04）", "note": "回頭模擬過去的日子，但每天只用當時 09:01 已知的資訊，不偷看答案。", "trades": [{"date": "2026-11-09", "sid": "6152", "name": "百一", "kind": "當沖", "gap": -6.95, "entry": 17.4, "exit": 16.95, "ret": -3.02}, {"date": "2026-11-10", "sid": "3498", "name": "陽程", "kind": "卡跌停留倉", "gap": -5.44, "entry": 198.0, "exit": 190.5, "ret": null}, {"date": "2026-11-10", "sid": "6218", "name": "豪勉", "kind": "當沖", "gap": -6.12, "entry": 42.05, "exit": 42.65, "ret": 0.99}, {"date": "2026-11-11", "sid": "3498", "name": "陽程", "kind": "卡跌停隔天賣", "gap": null, "entry": 198.0, "exit": 200.0, "ret": 0.43}, {"date": "2026-11-11", "sid": "2305", "name": "全友", "kind": "當沖", "gap": -6.47, "entry": 42.85, "exit": 42.5, "ret": -1.25}, {"date": "2026-11-11", "sid": "6547", "name": "高端疫苗", "kind": "卡跌停留倉", "gap": -6.41, "entry": 46.55, "exit": 46.35, "ret": null}, {"date": "2026-11-12", "sid": "6547", "name": "高端疫苗", "kind": "卡跌停隔天賣", "gap": null, "entry": 46.55, "exit": 45.65, "ret": -2.52}, {"date": "2026-11-16", "sid": "2308", "name": "台達電", "kind": "卡跌停留倉", "gap": -5.65, "entry": 1165.0, "exit": 1120.0, "ret": null}, {"date": "2026-11-16", "sid": "6152", "name": "百一", "kind": "當沖", "gap": -5.16, "entry": 19.35, "exit": 18.7, "ret": -3.79}, {"date": "2026-11-17", "sid": "2308", "name": "台達電", "kind": "卡跌停隔天賣", "gap": -8.04, "entry": 1165.0, "exit": 1030.0, "ret": -12.17}, {"date": "2026-11-17", "sid": "1303", "name": "南亞", "kind": "當沖", "gap": -8.03, "entry": 257.5, "exit": 261.5, "ret": 1.12}, {"date": "2026-11-17", "sid": "2308", "name": "台達電", "kind": "當沖", "gap": -8.04, "entry": 1050.0, "exit": 1055.0, "ret": 0.04}, {"date": "2026-11-17", "sid": "3037", "name": "欣興", "kind": "卡跌停留倉", "gap": -8.35, "entry": 654.0, "exit": 637.0, "ret": null}, {"date": "2026-11-17", "sid": "2408", "name": "南亞科", "kind": "當沖", "gap": -6.47, "entry": 321.5, "exit": 329.0, "ret": 1.9}, {"date": "2026-11-17", "sid": "3711", "name": "日月光投控", "kind": "當沖", "gap": -8.0, "entry": 521.0, "exit": 520.0, "ret": -0.63}, {"date": "2026-11-17", "sid": "3008", "name": "大立光", "kind": "當沖", "gap": -8.89, "entry": 4480.0, "exit": 4515.0, "ret": 0.35}, {"date": "2026-11-17", "sid": "3017", "name": "奇鋐", "kind": "卡跌停留倉", "gap": -8.39, "entry": 2550.0, "exit": 2470.0, "ret": null}, {"date": "2026-11-17", "sid": "2492", "name": "華新科", "kind": "卡跌停留倉", "gap": -7.96, "entry": 239.0, "exit": 232.0, "ret": null}, {"date": "2026-11-17", "sid": "6488", "name": "環球晶", "kind": "當沖", "gap": -5.72, "entry": 547.0, "exit": 546.0, "ret": -0.62}, {"date": "2026-11-17", "sid": "3406", "name": "玉晶光", "kind": "當沖", "gap": -8.44, "entry": 841.0, "exit": 820.0, "ret": -2.93}, {"date": "2026-11-18", "sid": "3037", "name": "欣興", "kind": "卡跌停隔天賣", "gap": null, "entry": 654.0, "exit": 690.0, "ret": 4.92}, {"date": "2026-11-18", "sid": "3017", "name": "奇鋐", "kind": "卡跌停隔天賣", "gap": null, "entry": 2550.0, "exit": 2540.0, "ret": -0.98}, {"date": "2026-11-18", "sid": "2492", "name": "華新科", "kind": "卡跌停隔天賣", "gap": null, "entry": 239.0, "exit": 240.0, "ret": -0.17}, {"date": "2026-11-19", "sid": "2355", "name": "敬鵬", "kind": "當沖", "gap": -5.63, "entry": 55.0, "exit": 53.3, "ret": -3.53}, {"date": "2026-11-20", "sid": "2308", "name": "台達電", "kind": "卡跌停留倉", "gap": -6.8, "entry": 934.0, "exit": 900.0, "ret": null}, {"date": "2026-11-20", "sid": "2408", "name": "南亞科", "kind": "卡跌停留倉", "gap": -5.79, "entry": 276.0, "exit": 264.5, "ret": null}, {"date": "2026-11-20", "sid": "2327", "name": "國巨*", "kind": "當沖", "gap": -5.27, "entry": 303.5, "exit": 296.0, "ret": -2.91}, {"date": "2026-11-20", "sid": "2383", "name": "台光電", "kind": "卡跌停留倉", "gap": -8.81, "entry": 2855.0, "exit": 2810.0, "ret": null}, {"date": "2026-11-20", "sid": "1802", "name": "台玻", "kind": "卡跌停留倉", "gap": -7.16, "entry": 53.7, "exit": 52.9, "ret": null}, {"date": "2026-11-20", "sid": "3008", "name": "大立光", "kind": "當沖", "gap": -6.66, "entry": 3715.0, "exit": 3670.0, "ret": -1.65}, {"date": "2026-11-20", "sid": "3017", "name": "奇鋐", "kind": "卡跌停留倉", "gap": -8.38, "entry": 2230.0, "exit": 2205.0, "ret": null}, {"date": "2026-11-20", "sid": "2345", "name": "智邦", "kind": "當沖", "gap": -5.19, "entry": 1265.0, "exit": 1230.0, "ret": -3.2}, {"date": "2026-11-20", "sid": "2344", "name": "華邦電", "kind": "當沖", "gap": -7.86, "entry": 92.2, "exit": 89.2, "ret": -3.69}, {"date": "2026-11-23", "sid": "2308", "name": "台達電", "kind": "卡跌停隔天賣", "gap": null, "entry": 934.0, "exit": 864.0, "ret": -8.08}, {"date": "2026-11-23", "sid": "2408", "name": "南亞科", "kind": "卡跌停隔天賣", "gap": null, "entry": 276.0, "exit": 257.5, "ret": -7.29}, {"date": "2026-11-23", "sid": "2383", "name": "台光電", "kind": "卡跌停隔天賣", "gap": -7.47, "entry": 2855.0, "exit": 2600.0, "ret": -9.52}, {"date": "2026-11-23", "sid": "1802", "name": "台玻", "kind": "卡跌停隔天賣", "gap": null, "entry": 53.7, "exit": 51.5, "ret": -4.68}, {"date": "2026-11-23", "sid": "3017", "name": "奇鋐", "kind": "卡跌停隔天賣", "gap": null, "entry": 2230.0, "exit": 2005.0, "ret": -10.67}, {"date": "2026-11-23", "sid": "3443", "name": "創意", "kind": "當沖", "gap": -8.43, "entry": 4970.0, "exit": 5120.0, "ret": 2.58}, {"date": "2026-11-23", "sid": "3037", "name": "欣興", "kind": "當沖", "gap": -5.77, "entry": 508.0, "exit": 558.0, "ret": 9.41}, {"date": "2026-11-23", "sid": "2383", "name": "台光電", "kind": "當沖", "gap": -7.47, "entry": 2690.0, "exit": 3090.0, "ret": 14.43}, {"date": "2026-11-23", "sid": "1815", "name": "富喬", "kind": "當沖", "gap": -8.69, "entry": 92.5, "exit": 102.5, "ret": 10.38}, {"date": "2026-11-23", "sid": "3653", "name": "健策", "kind": "當沖", "gap": -8.91, "entry": 3490.0, "exit": 3685.0, "ret": 5.15}, {"date": "2026-11-23", "sid": "3189", "name": "景碩", "kind": "當沖", "gap": -7.66, "entry": 439.0, "exit": 467.5, "ret": 6.06}, {"date": "2026-11-23", "sid": "2368", "name": "金像電", "kind": "當沖", "gap": -7.59, "entry": 679.0, "exit": 782.0, "ret": 14.73}, {"date": "2026-11-23", "sid": "6213", "name": "聯茂", "kind": "當沖", "gap": -5.2, "entry": 339.0, "exit": 391.0, "ret": 14.9}, {"date": "2026-11-23", "sid": "8046", "name": "南電", "kind": "當沖", "gap": -5.25, "entry": 599.0, "exit": 670.0, "ret": 11.42}, {"date": "2026-11-23", "sid": "2492", "name": "華新科", "kind": "當沖", "gap": -5.33, "entry": 183.5, "exit": 193.0, "ret": 4.74}, {"date": "2026-11-25", "sid": "1303", "name": "南亞", "kind": "當沖", "gap": -5.62, "entry": 243.0, "exit": 226.5, "ret": -7.23}, {"date": "2026-11-25", "sid": "3037", "name": "欣興", "kind": "當沖", "gap": -7.01, "entry": 589.0, "exit": 585.0, "ret": -1.11}, {"date": "2026-11-25", "sid": "2408", "name": "南亞科", "kind": "卡跌停留倉", "gap": -6.15, "entry": 292.5, "exit": 278.5, "ret": null}, {"date": "2026-11-25", "sid": "2327", "name": "國巨*", "kind": "當沖", "gap": -6.16, "entry": 331.0, "exit": 309.0, "ret": -7.08}, {"date": "2026-11-25", "sid": "2303", "name": "聯電", "kind": "卡跌停留倉", "gap": -7.83, "entry": 90.1, "exit": 87.4, "ret": null}, {"date": "2026-11-25", "sid": "3711", "name": "日月光投控", "kind": "當沖", "gap": -5.66, "entry": 509.0, "exit": 488.0, "ret": -4.56}, {"date": "2026-11-25", "sid": "3105", "name": "穩懋", "kind": "卡跌停留倉", "gap": -5.9, "entry": 437.0, "exit": 404.5, "ret": null}, {"date": "2026-11-25", "sid": "1815", "name": "富喬", "kind": "卡跌停留倉", "gap": -5.33, "entry": 110.0, "exit": 101.5, "ret": null}, {"date": "2026-11-25", "sid": "2317", "name": "鴻海", "kind": "當沖", "gap": -6.84, "entry": 213.5, "exit": 206.5, "ret": -3.71}, {"date": "2026-11-25", "sid": "3189", "name": "景碩", "kind": "當沖", "gap": -5.54, "entry": 501.0, "exit": 495.0, "ret": -1.63}, {"date": "2026-11-26", "sid": "2408", "name": "南亞科", "kind": "卡跌停隔天賣", "gap": null, "entry": 292.5, "exit": 285.5, "ret": -2.98}, {"date": "2026-11-26", "sid": "2303", "name": "聯電", "kind": "卡跌停隔天賣", "gap": null, "entry": 90.1, "exit": 87.4, "ret": -3.58}, {"date": "2026-11-26", "sid": "3105", "name": "穩懋", "kind": "卡跌停隔天賣", "gap": null, "entry": 437.0, "exit": 444.5, "ret": 1.13}, {"date": "2026-11-26", "sid": "1815", "name": "富喬", "kind": "卡跌停隔天賣", "gap": null, "entry": 110.0, "exit": 105.5, "ret": -4.68}, {"date": "2026-11-26", "sid": "7765", "name": "中華資安", "kind": "當沖", "gap": -6.59, "entry": 300.5, "exit": 297.0, "ret": -1.6}, {"date": "2026-11-27", "sid": "4174", "name": "浩鼎", "kind": "當沖", "gap": -7.55, "entry": 54.6, "exit": 65.5, "ret": 19.53}, {"date": "2026-12-03", "sid": "6282", "name": "康舒", "kind": "當沖", "gap": -6.43, "entry": 35.55, "exit": 36.9, "ret": 3.36}, {"date": "2026-12-04", "sid": "8155", "name": "博智", "kind": "卡跌停留倉", "gap": -6.64, "entry": 225.0, "exit": 217.0, "ret": null}], "daily": [{"date": "2026-11-09", "equity": 199396.0, "bench": 203764.0, "n": 1}, {"date": "2026-11-10", "equity": 198838.0, "bench": 208468.0, "n": 2}, {"date": "2026-11-11", "equity": 199343.0, "bench": 215787.0, "n": 2}, {"date": "2026-11-12", "equity": 198925.0, "bench": 211082.0, "n": 0}, {"date": "2026-11-13", "equity": 198925.0, "bench": 214323.0, "n": 0}, {"date": "2026-11-16", "equity": 197402.0, "bench": 201673.0, "n": 2}, {"date": "2026-11-17", "equity": 193902.0, "bench": 196550.0, "n": 10}, {"date": "2026-11-18", "equity": 196337.0, "bench": 196759.0, "n": 0}, {"date": "2026-11-19", "equity": 195645.0, "bench": 188604.0, "n": 1}, {"date": "2026-11-20", "equity": 191059.0, "bench": 176581.0, "n": 9}, {"date": "2026-11-23", "equity": 202938.0, "bench": 181913.0, "n": 10}, {"date": "2026-11-24", "equity": 202938.0, "bench": 200105.0, "n": 0}, {"date": "2026-11-25", "equity": 193141.0, "bench": 188813.0, "n": 10}, {"date": "2026-11-26", "equity": 195434.0, "bench": 194145.0, "n": 1}, {"date": "2026-11-27", "equity": 199251.0, "bench": 193204.0, "n": 1}, {"date": "2026-11-30", "equity": 199251.0, "bench": 202614.0, "n": 0}, {"date": "2026-12-01", "equity": 199251.0, "bench": 204705.0, "n": 0}, {"date": "2026-12-02", "equity": 199251.0, "bench": 203450.0, "n": 0}, {"date": "2026-12-03", "equity": 199921.0, "bench": 207423.0, "n": 1}, {"date": "2026-12-04", "equity": 199210.0, "bench": 201568.0, "n": 1}]}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const CAP = D.capital;
+const fi = v => Math.round(v).toLocaleString('en-US');
+const fp = v => (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+document.getElementById('upd').textContent = '更新時間 ' + D.updated + '（台北時間）';
+
+function stats(g) {
+  const done = g.trades.filter(t => t.ret != null);
+  const r = done.map(t => t.ret);
+  const last = g.daily[g.daily.length - 1];
+  return {
+    days: g.daily.length, eq: last ? last.equity : CAP, bench: last && last.bench ? last.bench : null,
+    n: done.length, wins: r.filter(x => x > 0).length, avg: mean(r),
+    dt: done.filter(t => t.kind === '當沖').map(t => t.ret), st: done.filter(t => t.kind === '卡跌停隔天賣').map(t => t.ret),
+    traded: g.daily.filter(d => d.n > 0).length,
+  };
+}
+
+function chart(box, daily) {
+  const draw = () => {
+    box.replaceChildren();
+    const W = box.clientWidth, H = box.clientHeight, m = {t: 12, r: 46, b: 24, l: 62};
+    const rows = daily.filter(d => d.equity != null);
+    if (!rows.length || W < 50) return;
+    const vals = rows.flatMap(d => [d.equity, d.bench ?? d.equity, CAP]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const raw = Math.max((hi - lo) / 4, 500), mag = 10 ** Math.floor(Math.log10(raw));
+    const stepV = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= raw);
+    lo = Math.floor(lo / stepV) * stepV; hi = Math.ceil(hi / stepV) * stepV;
+    const step = rows.length > 1 ? (W - m.l - m.r) / (rows.length - 1) : 0;
+    const x = i => rows.length > 1 ? m.l + i * step : (m.l + W - m.r) / 2;
+    const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    const svg = sv('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '每日資產與同期 0050 比較折線圖'});
+    for (let v = lo; v <= hi + 1e-6; v += stepV) {
+      svg.append(sv('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)'}));
+      const t = sv('text', {x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle'}); t.textContent = fi(v); svg.append(t);
+    }
+    svg.append(sv('line', {x1: m.l, x2: W - m.r, y1: y(CAP), y2: y(CAP), stroke: 'var(--mute)', 'stroke-dasharray': '3 3'}));
+    const every = Math.max(1, Math.ceil(rows.length / (W < 520 ? 4 : 7)));
+    rows.forEach((d, i) => { if (i % every === 0) { const t = sv('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}); t.textContent = d.date.slice(5).replace('-', '/'); svg.append(t); } });
+    const line = (key, color, w) => {
+      const pts = rows.map((d, i) => d[key] == null ? null : `${x(i)},${y(d[key])}`).filter(Boolean);
+      if (!pts.length) return;
+      svg.append(sv(pts.length > 1 ? 'polyline' : 'circle', pts.length > 1 ? {points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round'} : {cx: pts[0].split(',')[0], cy: pts[0].split(',')[1], r: 4, fill: color}));
+      const li = rows.length - 1;
+      if (rows[li][key] != null) { const t = sv('text', {x: x(li) + 6, y: y(rows[li][key]), 'dominant-baseline': 'middle', style: `fill:${color}`}); t.textContent = key === 'equity' ? '策略' : '0050'; svg.append(t); }
+    };
+    line('bench', 'var(--bench)', 1.8);
+    line('equity', 'var(--strat)', 2.5);
+    const vl = sv('line', {stroke: 'var(--mute)', y1: m.t, y2: H - m.b, visibility: 'hidden'}); svg.append(vl);
+    const hit = sv('rect', {x: 0, y: 0, width: W, height: H, fill: 'transparent'}); svg.append(hit);
+    box.append(svg);
+    const tip = el('div', {class: 'tip'}); tip.hidden = true; box.append(tip);
+    const show = ev => {
+      const rect = svg.getBoundingClientRect();
+      const px = (ev.clientX - rect.left) * W / rect.width;
+      const i = rows.length > 1 ? Math.max(0, Math.min(rows.length - 1, Math.round((px - m.l) / step))) : 0;
+      const d = rows[i];
+      vl.setAttribute('x1', x(i)); vl.setAttribute('x2', x(i)); vl.setAttribute('visibility', 'visible');
+      tip.replaceChildren(el('div', {}, `${d.date}（買 ${d.n} 檔）`), el('div', {}, '策略 ' + fi(d.equity)), ...(d.bench ? [el('div', {}, '0050 ' + fi(d.bench))] : []));
+      tip.hidden = false;
+      const left = x(i) > W * 0.6 ? x(i) - tip.offsetWidth - 10 : x(i) + 10;
+      tip.style.left = Math.max(0, left) + 'px';
+    };
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', () => { tip.hidden = true; vl.setAttribute('visibility', 'hidden'); });
+  };
+  new ResizeObserver(draw).observe(box);
+}
+
+function bars(box, s) {
+  const rows = [['全部完成交易', s.n ? s.avg : null, s.n], ['當沖', mean(s.dt), s.dt.length], ['卡跌停隔天賣', mean(s.st), s.st.length]].filter(r => r[2] > 0);
+  if (!rows.length) { box.append(el('p', {class: 'note'}, '還沒有完成的交易')); return; }
+  const lo = Math.min(0, ...rows.map(r => r[1])), hi = Math.max(0, ...rows.map(r => r[1]));
+  const sc = v => (v - lo) / ((hi - lo) || 1) * 100;
+  rows.forEach(([label, v, n]) => {
+    const top = el('div', {class: 'bt'}); top.append(el('span', {}, `${label}（${n} 筆）`), el('b', {class: cls(v)}, fp(v)));
+    const track = el('div', {class: 'track'});
+    const a = sc(Math.min(0, v)), b = sc(Math.max(0, v));
+    track.append(el('div', {class: 'fill', style: `left:${a}%;width:${Math.max(b - a, .5)}%;background:var(${v >= 0 ? '--up' : '--down'})`}), el('div', {class: 'zero', style: `left:${sc(0)}%`}));
+    const w = el('div'); w.append(top, track); box.append(w);
+  });
+}
+
+function table(g) {
+  const hasGap = g.trades.some(t => t.gap != null);
+  const tb = el('table');
+  const head = ['日期', '股票', '類型', ...(hasGap ? ['開盤跳空'] : []), '買進', '賣出／收盤', '報酬'];
+  const hr = el('tr'); head.forEach(h => hr.append(el('th', {}, h))); const th = el('thead'); th.append(hr); tb.append(th);
+  const body = el('tbody');
+  [...g.trades].reverse().forEach(t => {
+    const tr = el('tr');
+    const cells = [[t.date], [`${t.sid} ${t.name}`], [t.kind], ...(hasGap ? [[t.gap == null ? '' : fp(t.gap)]] : []),
+      [t.entry ?? ''], [t.exit ?? ''], [t.ret == null ? '隔天賣' : fp(t.ret), t.ret == null ? '' : cls(t.ret)]];
+    cells.forEach(([v, c]) => tr.append(el('td', c ? {class: c} : {}, String(v))));
+    body.append(tr);
+  });
+  tb.append(body);
+  const w = el('div', {class: 'scroll'}); w.append(tb); return w;
+}
+
+const root = document.getElementById('groups');
+D.groups.forEach(g => {
+  const sec = el('section', {class: 'g'});
+  sec.append(el('h2', {}, g.title), el('p', {class: 'note'}, g.note));
+  if (!g.daily.length) {
+    sec.append(el('div', {class: 'empty'}, '還沒有紀錄。2026-12-07（週一）開始，每個交易日 13:40 收盤後更新。'));
+    root.append(sec); return;
+  }
+  const s = stats(g);
+  const er = (s.eq / CAP - 1) * 100, br = s.bench ? (s.bench / CAP - 1) * 100 : null;
+  const lede = el('p', {class: 'lede'});
+  lede.append(`跑了 ${s.days} 個交易日，資產 `, el('b', {}, fi(s.eq)), '（', el('b', {class: cls(er)}, fp(er)), '）');
+  if (br != null) lede.append('，同期 0050 ', el('b', {class: cls(br)}, fp(br)));
+  lede.append('。');
+  sec.append(lede);
+  const kp = el('div', {class: 'kpis'});
+  const card = (k, v, sub, c) => { const d = el('div', {class: 'card'}); d.append(el('div', {class: 'k'}, k), el('div', {class: 'v ' + (c || '')}, v), el('div', {class: 's'}, sub)); kp.append(d); };
+  card('期末資產（本金 200,000）', fi(s.eq), '報酬 ' + fp(er), cls(er));
+  if (s.bench) card('同期買 0050 放著', fi(s.bench), '報酬 ' + fp(br), cls(br));
+  card('勝率', s.n ? (s.wins / s.n * 100).toFixed(1) + '%' : '—', `${s.wins} 勝 / ${s.n} 筆，回測 52.7%`);
+  card('平均每筆（已扣成本）', s.n ? fp(s.avg) : '—', `有交易 ${s.traded} 天，回測 +0.55%`, s.n ? cls(s.avg) : '');
+  sec.append(kp);
+  const two = el('div', {class: 'two'});
+  const c1 = el('div', {class: 'card'}); c1.append(el('h3', {}, '每日資產 vs 0050'));
+  const fig = el('div', {class: 'fig'}); c1.append(fig, el('p', {class: 'note'}, '卡跌停還沒賣的部位以當天收盤價估。'));
+  const c2 = el('div', {class: 'card'}); c2.append(el('h3', {}, '賺賠來源'));
+  const bx = el('div', {class: 'bars'}); c2.append(bx);
+  two.append(c1, c2); sec.append(two);
+  const det = el('details'); det.append(el('summary', {}, `逐筆交易（${g.trades.length} 筆，新的在上）`), table(g));
+  sec.append(det);
+  root.append(sec);
+  chart(fig, g.daily); bars(bx, s);
+});
+}
+</script>
+</body>
+</html>
