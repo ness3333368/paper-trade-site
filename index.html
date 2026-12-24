@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <title>私人看盤</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ln:#d9dde3;--tx:#1d232b;--mu:#6b7683}
@@ -22,6 +22,10 @@ body{background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang 
 .t{padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--mu);flex:none;user-select:none}
 .t.on{background:#1d232b;color:#fff;font-weight:600}
 .sp{flex:1}
+#sub{display:none;gap:4px;padding:5px 8px;background:var(--card);border-bottom:1px solid var(--ln);overflow-x:auto;white-space:nowrap}
+#sub.on{display:flex}
+#sub .t{padding:5px 12px;font-size:14px;border:1px solid var(--ln);background:#fff}
+#sub .t.on{background:#e8ebf0;color:var(--tx);border-color:#c5cbd3}
 .ib{flex:none;font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--ln);border-radius:8px;background:#fff;color:var(--mu);cursor:pointer}
 #frames{flex:1;min-height:0;position:relative}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
@@ -35,13 +39,18 @@ iframe.on{display:block}
   <button id="go" type="submit">登入</button>
   <div id="msg"></div>
 </form>
-<div id="app"><div id="bar"></div><div id="frames"></div></div>
+<div id="app"><div id="bar"></div><div id="sub"></div><div id="frames"></div></div>
 <script>
 (function(){
-const REPO='ness3333368/paper-trade-data',KEY='tw-pt',API='https://api.github.com/repos/'+REPO+'/contents/';
+const REPO='ness3333368/paper-trade-data',KEY='tw-pt',KEY_AT='tw-pt-at',TTL=30*24*3600*1000,API='https://api.github.com/repos/'+REPO+'/contents/';
 const $=s=>document.querySelector(s);
-let MAN=null;
-const tok=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
+let MAN=null,CUR='',TOPS=[];const LAST={};
+/*GROUPS-BEGIN*/
+/* 上層頁籤：同一個 group 的頁面合成一個（label＝group 名），沒有 group 的頁面各自一個（label＝title） */
+function tops(pages){const out=[];pages.forEach(function(p){const k=p.group?'g:'+p.group:p.id;let o=out.find(function(x){return x.key===k});
+  if(!o){o={key:k,label:p.group||p.title,group:p.group||null,ids:[]};out.push(o)}o.ids.push(p.id)});return out}
+/*GROUPS-END*/
+const tok=()=>{try{const t=localStorage.getItem(KEY)||'';const at=+localStorage.getItem(KEY_AT)||0;if(t&&at&&Date.now()-at>TTL){localStorage.removeItem(KEY);localStorage.removeItem(KEY_AT);return ''}return t}catch(e){return ''}};
 /* 給頁面用的資料介面：window.PT（iframe 內以 parent.PT 呼叫） */
 window.PT={
   raw:async function(path,ref){
@@ -56,8 +65,8 @@ window.PT={
 };
 const INJECT='<style>nav:not(.tabs){display:none!important}nav.tabs a[href$=".html"]{display:none!important}</style><script>(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&!/^([a-z][a-z0-9+.-]*:|\\/)/i.test(u)&&parent.PT)return parent.PT.raw(u);return f.apply(this,arguments)}})()<\/script>';
 function logout(msg){
-  try{localStorage.removeItem(KEY)}catch(e){}
-  MAN=null;$('#frames').innerHTML='';$('#bar').innerHTML='';$('#app').style.display='none';$('#login').style.display='';
+  try{localStorage.removeItem(KEY);localStorage.removeItem(KEY_AT)}catch(e){}
+  MAN=null;CUR='';TOPS=[];Object.keys(LAST).forEach(k=>delete LAST[k]);$('#sub').innerHTML='';$('#sub').classList.remove('on');$('#frames').innerHTML='';$('#bar').innerHTML='';$('#app').style.display='none';$('#login').style.display='';
   $('#msg').textContent=msg||'';$('#tok').value='';
 }
 function showMsg(m){$('#msg').textContent=m}
@@ -67,33 +76,40 @@ async function start(){
     $('#login').style.display='';showMsg(/404/.test(e.message)?'找不到資料（token 沒有這個 repo 的權限，或資料還沒推上去）':'讀取失敗：'+e.message);try{localStorage.removeItem(KEY)}catch(x){}return}
   $('#login').style.display='none';$('#app').style.display='flex';
   const bar=$('#bar');bar.innerHTML='';
-  MAN.pages.forEach((p,i)=>{const d=document.createElement('div');d.className='t';d.textContent=p.title;d.dataset.id=p.id;d.onclick=()=>open(p.id);bar.appendChild(d)});
+  TOPS=tops(MAN.pages);
+  TOPS.forEach(t=>{const d=document.createElement('div');d.className='t';d.textContent=t.label;d.dataset.key=t.key;d.onclick=()=>open(t.ids.includes(LAST[t.key])?LAST[t.key]:t.ids[0]);bar.appendChild(d)});
   bar.insertAdjacentHTML('beforeend','<div class="sp"></div><button class="ib" id="rl" type="button">重新載入</button><button class="ib" id="lo" type="button">登出</button>');
   $('#rl').onclick=()=>{const id=cur();if(id){const f=document.getElementById('f-'+id);if(f){try{URL.revokeObjectURL(f.src)}catch(x){}f.remove()}load(id)}};
   $('#lo').onclick=()=>logout('');
-  const want=location.hash.slice(1);open(MAN.pages.some(p=>p.id===want)?want:MAN.pages[0].id);
+  const want=location.hash.slice(1);open(MAN.pages.some(p=>p.id===want)?want:(MAN.pages.some(p=>p.id===MAN.default)?MAN.default:MAN.pages[0].id));
 }
-const cur=()=>{const t=document.querySelector('#bar .t.on');return t&&t.dataset.id};
+const cur=()=>CUR;
 function open(id){
-  document.querySelectorAll('#bar .t').forEach(t=>t.classList.toggle('on',t.dataset.id===id));
+  const pg=MAN.pages.find(x=>x.id===id);if(!pg)return;
+  const key=pg.group?'g:'+pg.group:pg.id;LAST[key]=id;CUR=id;
+  document.querySelectorAll('#bar .t').forEach(t=>t.classList.toggle('on',t.dataset.key===key));
+  const sub=$('#sub');sub.innerHTML='';
+  if(pg.group){TOPS.find(t=>t.key===key).ids.forEach(i=>{const q=MAN.pages.find(x=>x.id===i);const d=document.createElement('div');d.className='t'+(i===id?' on':'');d.textContent=q.sub||q.title;d.onclick=()=>open(i);sub.appendChild(d)});sub.classList.add('on')}
+  else sub.classList.remove('on');
   document.querySelectorAll('#frames iframe').forEach(f=>f.classList.toggle('on',f.id==='f-'+id));
   try{history.replaceState(null,'','#'+id)}catch(e){}
   if(!document.getElementById('f-'+id))load(id);
 }
 async function load(id){
   const p=MAN.pages.find(x=>x.id===id);if(!p)return;
-  const f=document.createElement('iframe');f.id='f-'+id;f.className=cur()===id?'on':'';$('#frames').appendChild(f);
+  const f=document.createElement('iframe');f.id='f-'+id;f.setAttribute('allow','clipboard-write');f.setAttribute('sandbox','allow-scripts allow-same-origin');f.className=cur()===id?'on':'';$('#frames').appendChild(f);
   let html;try{html=await PT.text(p.path)}catch(e){if(String(e.message)!=='401')f.srcdoc='<p style="padding:30px;font:15px sans-serif;color:#6b7683">載入失敗：'+String(e.message).replace(/</g,'&lt;')+'</p>';return}
   f.onload=function(){try{f.contentDocument.addEventListener('click',function(e){
     const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
-    const hit=/\.html$/.test(h)&&MAN.pages.find(x=>x.path.split('/').pop()===h.split('/').pop()||(h==='index.html'&&x.id==='home'));
-    if(hit){e.preventDefault();open(hit.id)}else if(/^https?:/.test(h)){e.preventDefault();window.open(h,'_blank','noopener')}})}catch(x){}};
+    const hp=h.split('#')[0].split('?')[0],isPage=/\.html$/.test(hp)&&!/^[a-z][a-z0-9+.-]*:/i.test(h);
+    const hit=isPage&&MAN.pages.find(x=>x.path.split('/').pop()===hp.split('/').pop()||(hp==='index.html'&&x.id==='home'));
+    if(hit){e.preventDefault();open(hit.id)}else if(isPage){e.preventDefault()}else if(/^https?:/.test(h)){e.preventDefault();window.open(h,'_blank','noopener,noreferrer')}})}catch(x){}};
   f.src=URL.createObjectURL(new Blob([html.replace('<head>','<head>'+INJECT)],{type:'text/html'}));
 }
 $('#login').addEventListener('submit',function(e){
   e.preventDefault();const v=$('#tok').value.trim();if(!v)return;
   $('#go').disabled=true;showMsg('驗證中…');
-  try{localStorage.setItem(KEY,v)}catch(x){showMsg('這個瀏覽器不允許儲存（無痕模式？），無法登入');$('#go').disabled=false;return}
+  try{localStorage.setItem(KEY,v);localStorage.setItem(KEY_AT,String(Date.now()))}catch(x){showMsg('這個瀏覽器不允許儲存（無痕模式？），無法登入');$('#go').disabled=false;return}
   start().finally(()=>{$('#go').disabled=false;$('#tok').value=''});
 });
 if(window.top!==window){document.body.innerHTML='';return}
